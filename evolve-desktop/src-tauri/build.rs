@@ -26,6 +26,7 @@ const COMMANDS: &[&str] = &[
     "log_poll",
     "phone_app_qr",
     "log_page_timing",
+    "pick_attachment_files",
 ]; 
 
 fn main() {

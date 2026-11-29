@@ -27,6 +27,7 @@ mod poll;
 mod timing;
 mod update_error;
 mod offline_cache;
+mod attach;
 
 const APP_URL: &str = "https://evolvepreneuriq.app";
 const SIDEBAR_WIDTH: f64 = 56.0;
@@ -846,6 +847,35 @@ async fn log_page_timing(webview: tauri::Webview, ms: i64, lab: bool) -> Result<
     diag::log(&TIMING.finish(ms, lab));
     Ok(())
 }
+
+/// Mail Attach: open the OS file picker here and return only the files the person picks (name + base64). No path comes from the page and no dialog
+/// permission is granted to the remote window (src/attach.rs). Origin-guarded like the other page commands.
+#[tauri::command]
+async fn pick_attachment_files(app: tauri::AppHandle, webview: tauri::Webview, multiple: bool, extensions: Vec<String>) -> Result<Vec<attach::Picked>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    if !offline_cache::from_app_origin(&webview) {
+        return Err("pick_attachment_files: not allowed from this page".to_string());
+    }
+    let exts = attach::clean_extensions(&extensions);
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        let mut b = app.dialog().file();
+        if !exts.is_empty() {
+            let refs: Vec<&str> = exts.iter().map(|s| s.as_str()).collect();
+            b = b.add_filter("Allowed files", &refs);
+        }
+        if multiple {
+            b.blocking_pick_files().unwrap_or_default().into_iter().filter_map(|p| p.into_path().ok()).collect::<Vec<_>>()
+        } else {
+            b.blocking_pick_file().and_then(|p| p.into_path().ok()).into_iter().collect::<Vec<_>>()
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    if picked.is_empty() {
+        return Ok(Vec::new()); // cancelled
+    }
+    tauri::async_runtime::spawn_blocking(move || attach::read_picked(&picked)).await.map_err(|e| e.to_string())?
+}
 static POLL: poll::State = poll::State::new();
 
 /// Defines window.__evolveTimedFetch inside an EIQ page (idempotent). Every badge/tabs request goes through it: a 10 s abort (poll::TIMEOUT_MS), the duration and
@@ -997,6 +1027,7 @@ fn main() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
@@ -1030,6 +1061,7 @@ fn main() {
             close_quick_send,
             log_poll,
             phone_app_qr,
+            pick_attachment_files,
         ])
         .setup(|app| {
             // Log file + freeze watchdog first, so even a stuck start-up leaves a trace (docs: src/diag.rs).

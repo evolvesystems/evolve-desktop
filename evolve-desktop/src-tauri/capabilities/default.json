@@ -56,6 +56,7 @@
     "allow-phone-app-qr",
     "allow-log-page-timing",
     "allow-log-page-timing",
+    "allow-pick-attachment-files",
     "shell:default",
     "http:default"
   ]
