@@ -1,0 +1,28 @@
+name: Rust tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/**', 'fix/**']
+
+jobs:
+  cargo-test:
+    name: cargo test (src-tauri)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Stand-in frontend (the tests do not need the built UI, tauri's build step needs the folder)
+        run: |
+          mkdir -p evolve-desktop/dist
+          echo '<!doctype html><title>test</title>' > evolve-desktop/dist/index.html
+      - name: cargo test
+        working-directory: evolve-desktop/src-tauri
+        run: cargo test 2>&1 | tee /tmp/cargo-test.log
+      - name: Summary
+        if: always()
+        run: grep -E "^test result|^running|FAILED|failed|panicked" /tmp/cargo-test.log | tail -40 || true
