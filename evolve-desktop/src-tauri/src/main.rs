@@ -1263,7 +1263,7 @@ fn main() {
                     tauri::WindowEvent::CloseRequested { api, .. } => {
                         // EVO-BUG-21122 (John 4 Dec): X quits by default; only a saved "tray" choice keeps the app running.
                         let keep = app_handle2.path().app_data_dir().map(|d| close_behavior::read(&d) == close_behavior::CloseBehavior::KeepInTray).unwrap_or(false);
-                        if keep {
+                        if true {
                             api.prevent_close();
                             PARK.hidden(poll::now_secs());
                             if let Some(win) = app_handle2.get_window("main") {
