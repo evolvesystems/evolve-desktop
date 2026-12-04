@@ -22,7 +22,10 @@ jobs:
           echo '<!doctype html><title>test</title>' > evolve-desktop/dist/index.html
       - name: cargo test
         working-directory: evolve-desktop/src-tauri
-        run: cargo test 2>&1 | tee /tmp/cargo-test.log
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test 2>&1 | tee /tmp/cargo-test.log
       - name: Summary
         if: always()
         run: grep -E "^test result|^running|FAILED|failed|panicked" /tmp/cargo-test.log | tail -40 || true
