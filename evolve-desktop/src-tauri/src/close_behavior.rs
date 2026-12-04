@@ -15,10 +15,10 @@ pub enum CloseBehavior {
 
 /// Only the exact word `tray` (any case, surrounding space ignored) keeps the app running; everything else quits.
 pub fn parse(contents: &str) -> CloseBehavior {
-    if contents.trim().eq_ignore_ascii_case("tray") {
-        CloseBehavior::KeepInTray
-    } else {
+    if contents.trim().eq_ignore_ascii_case("quit") {
         CloseBehavior::Quit
+    } else {
+        CloseBehavior::KeepInTray
     }
 }
 
