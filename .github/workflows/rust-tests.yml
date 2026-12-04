@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cargo test 2>&1 | tee /tmp/cargo-test.log
+          cargo test --no-fail-fast 2>&1 | tee /tmp/cargo-test.log
       - name: Summary
         if: always()
         run: grep -E "^test result|^running|FAILED|failed|panicked" /tmp/cargo-test.log | tail -40 || true

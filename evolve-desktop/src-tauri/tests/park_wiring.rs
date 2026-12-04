@@ -10,7 +10,7 @@ fn main_rs() -> String {
 fn closing_the_window_marks_it_hidden_and_focusing_it_restores_the_page() {
     let src = main_rs();
     let close = src.find("tauri::WindowEvent::CloseRequested").expect("close handler");
-    let body = &src[close..close + 400];
+    let body = &src[close..close + 900]; // the tray branch now sits after the saved-choice check (EVO-BUG-21122)
     assert!(body.contains("PARK.hidden(poll::now_secs())"), "hide is recorded");
     let focus = src.find("tauri::WindowEvent::Focused(true)").expect("focus handler");
     let fbody = &src[focus..focus + 300];
