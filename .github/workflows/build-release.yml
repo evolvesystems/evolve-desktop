@@ -517,6 +517,9 @@ jobs:
         uses: softprops/action-gh-release@v1
         with:
           tag_name: v${{ needs.validate-version.outputs.version }}
+          # Tag the commit that was built. Without this the new tag lands on the default branch head
+          # (v2.4.30 and v2.4.32 ended up on the 2.4.29 commit, found 4 Dec 2026).
+          target_commitish: ${{ github.sha }}
           name: Release v${{ needs.validate-version.outputs.version }}
           body: ${{ github.event.inputs.release_notes || 'Automated release build' }}
           draft: false
