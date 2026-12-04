@@ -17,6 +17,7 @@ use tauri::{
 use tauri_plugin_updater::UpdaterExt;
 use std::fs;
 mod badge;
+mod close_behavior;
 mod diag;
 mod hosts;
 mod tray_total;
@@ -1260,10 +1261,16 @@ fn main() {
                     // so the tray icon remains usable. Cmd+Q and tray > Quit call
                     // app.exit(0) which bypasses CloseRequested and actually quits.
                     tauri::WindowEvent::CloseRequested { api, .. } => {
-                        api.prevent_close();
-                        PARK.hidden(poll::now_secs());
-                        if let Some(win) = app_handle2.get_window("main") {
-                            let _ = win.hide();
+                        // EVO-BUG-21122 (John 4 Dec): X quits by default; only a saved "tray" choice keeps the app running.
+                        let keep = app_handle2.path().app_data_dir().map(|d| close_behavior::read(&d) == close_behavior::CloseBehavior::KeepInTray).unwrap_or(false);
+                        if keep {
+                            api.prevent_close();
+                            PARK.hidden(poll::now_secs());
+                            if let Some(win) = app_handle2.get_window("main") {
+                                let _ = win.hide();
+                            }
+                        } else {
+                            app_handle2.exit(0);
                         }
                     }
                     // The window came to the front (from the tray, minimised, another app): ask the update
