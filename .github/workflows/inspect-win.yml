@@ -1,0 +1,17 @@
+name: Inspect Windows 2.4.32
+on:
+  push:
+    branches: ['fix/inspect-win-232']
+jobs:
+  inspect:
+    runs-on: windows-latest
+    steps:
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/evolvesystems/evolve-desktop/releases/download/v2.4.32/EvolveApp_2.4.32_x64-setup.exe -OutFile s.exe
+          7z x s.exe -oout -y | Out-Null
+          Get-ChildItem out -Recurse -File | Sort-Object Length -Descending | Select-Object -First 5 FullName,Length | Format-Table -AutoSize | Out-String -Width 200
+          $exe = Get-ChildItem out -Recurse -File -Filter *.exe | Sort-Object Length -Descending | Select-Object -First 1
+          $b = [IO.File]::ReadAllBytes($exe.FullName)
+          $t = [Text.Encoding]::Latin1.GetString($b)
+          foreach ($s in 'pick_attachment_files','allow-pick-attachment-files','allow-log-page-timing') { "$s : " + ([regex]::Matches($t,[regex]::Escape($s))).Count }
